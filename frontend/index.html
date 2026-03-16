@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Compliance Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #38bdf8);
+      padding: 40px;
+      color: #111;
+      margin: 0;
+    }
+
+    .container {
+      background: white;
+      max-width: 920px;
+      margin: auto;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+
+    .subtitle {
+      color: #475569;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 15px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 15px;
+      transition: 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .section {
+      margin-top: 24px;
+      padding: 20px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: bold;
+      color: white;
+      font-size: 14px;
+    }
+
+    .pass {
+      background: #16a34a;
+    }
+
+    .fail {
+      background: #dc2626;
+    }
+
+    .unknown {
+      background: #475569;
+    }
+
+    .metric {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #334155;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    ul {
+      padding-left: 20px;
+      margin-bottom: 0;
+    }
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      white-space: pre-wrap;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .small-text {
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .loading-box {
+      display: none;
+      margin-top: 22px;
+      padding: 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loading-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.35);
+      transform: skewX(-20deg);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        left: -40%;
+      }
+      100% {
+        left: 120%;
+      }
+    }
+
+    .loading-title {
+      font-weight: 700;
+      font-size: 18px;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .loading-subtitle {
+      font-size: 14px;
+      color: #334155;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .progress-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      color: #1e293b;
+      opacity: 0.5;
+      transition: 0.3s ease;
+    }
+
+    .step.active {
+      opacity: 1;
+      font-weight: 600;
+    }
+
+    .step-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .step.active .step-dot {
+      background: #2563eb;
+      animation: pulse 1.2s infinite;
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6);
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+      }
+      70% {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+      }
+    }
+
+    .spinner-line {
+      margin-top: 16px;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.12);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    .spinner-line::after {
+      content: "";
+      position: absolute;
+      left: -35%;
+      top: 0;
+      width: 35%;
+      height: 100%;
+      border-radius: 999px;
+      background: #2563eb;
+      animation: loadingBar 1.6s infinite ease-in-out;
+    }
+
+    @keyframes loadingBar {
+      0% {
+        left: -35%;
+      }
+      100% {
+        left: 100%;
+      }
+    }
+
+    .timeline-item {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #2563eb;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      list-style: none;
+    }
+
+    .timeline-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .timeline-time {
+      font-weight: 700;
+      color: #1d4ed8;
+      min-width: 54px;
+    }
+
+    .timeline-label {
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .timeline-severity {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: white;
+    }
+
+    .timeline-severity.high {
+      background: #dc2626;
+    }
+
+    .timeline-severity.medium {
+      background: #d97706;
+    }
+
+    .timeline-severity.low {
+      background: #16a34a;
+    }
+
+    .timeline-excerpt {
+      color: #334155;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 18px;
+      }
+
+      .container {
+        padding: 20px;
+      }
+
+      .title {
+        font-size: 24px;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="title">Video Compliance Dashboard</div>
+    <div class="subtitle">
+      Audit YouTube videos against compliance and disclosure rules using Azure Video Indexer,
+      Azure AI Search, and Azure OpenAI.
+    </div>
+
+    <input id="url" placeholder="Paste YouTube URL here" />
+    <button id="auditButton" onclick="audit()">Audit Video</button>
+
+    <div id="loadingBox" class="loading-box">
+      <div class="loading-title">Processing Video...</div>
+      <div class="loading-subtitle">
+        The audit may take a little time while the system downloads, transcribes, checks compliance rules, and generates a report.
+      </div>
+
+      <div class="progress-steps">
+        <div class="step active" id="step1">
+          <div class="step-dot"></div>
+          <div>Downloading video</div>
+        </div>
+
+        <div class="step" id="step2">
+          <div class="step-dot"></div>
+          <div>Extracting transcript</div>
+        </div>
+
+        <div class="step" id="step3">
+          <div class="step-dot"></div>
+          <div>Checking compliance rules</div>
+        </div>
+
+        <div class="step" id="step4">
+          <div class="step-dot"></div>
+          <div>Generating report</div>
+        </div>
+      </div>
+
+      <div class="spinner-line"></div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+
+    <div id="statusSection" class="section" style="display:none">
+      <h3>Status</h3>
+      <div class="status-row">
+        <div id="statusBadge" class="badge unknown">UNKNOWN</div>
+      </div>
+      <div id="sessionInfo" class="small-text"></div>
+    </div>
+
+    <div id="summarySection" class="section" style="display:none">
+      <h3>Processing Summary</h3>
+      <div class="metric" id="transcriptLength"></div>
+      <div class="metric" id="segments"></div>
+      <div class="metric" id="ocr"></div>
+      <div class="metric" id="docs"></div>
+    </div>
+
+    <div id="reportSection" class="section" style="display:none">
+      <h3>Compliance Report</h3>
+      <pre id="report"></pre>
+    </div>
+
+    <div id="issuesSection" class="section" style="display:none">
+      <h3>Compliance Issues</h3>
+      <ul id="issues"></ul>
+    </div>
+
+    <div id="timelineSection" class="section" style="display:none">
+      <h3>Violation Timeline</h3>
+      <ul id="timeline" style="padding-left:0;"></ul>
+    </div>
+
+    <div id="transcriptSection" class="section" style="display:none">
+      <h3>Transcript Preview</h3>
+      <pre id="transcript"></pre>
+    </div>
+
+    <div id="sourcesSection" class="section" style="display:none">
+      <h3>Retrieved Knowledge Sources</h3>
+      <ul id="sources"></ul>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://video-compliance-backend.ambitioussand-743cc83a.eastus.azurecontainerapps.io/audit";
+
+    let stepInterval;
+
+    function hideResults() {
+      document.getElementById("statusSection").style.display = "none";
+      document.getElementById("summarySection").style.display = "none";
+      document.getElementById("reportSection").style.display = "none";
+      document.getElementById("issuesSection").style.display = "none";
+      document.getElementById("timelineSection").style.display = "none";
+      document.getElementById("transcriptSection").style.display = "none";
+      document.getElementById("sourcesSection").style.display = "none";
+      document.getElementById("errorBox").style.display = "none";
+    }
+
+    function resetSteps() {
+      const steps = ["step1", "step2", "step3", "step4"];
+      steps.forEach((id, index) => {
+        const el = document.getElementById(id);
+        if (index === 0) {
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+        }
+      });
+    }
+
+    function startStepAnimation() {
+      const steps = [
+        document.getElementById("step1"),
+        document.getElementById("step2"),
+        document.getElementById("step3"),
+        document.getElementById("step4")
+      ];
+
+      let current = 0;
+      resetSteps();
+
+      stepInterval = setInterval(() => {
+        steps.forEach(step => step.classList.remove("active"));
+        steps[current].classList.add("active");
+        current = (current + 1) % steps.length;
+      }, 1800);
+    }
+
+    function stopStepAnimation() {
+      if (stepInterval) {
+        clearInterval(stepInterval);
+      }
+    }
+
+    function createTimelineSeverityClass(severity) {
+      const value = (severity || "").toLowerCase();
+      if (value.includes("high")) return "high";
+      if (value.includes("medium")) return "medium";
+      return "low";
+    }
+
+    async function audit() {
+      const url = document.getElementById("url").value.trim();
+      const button = document.getElementById("auditButton");
+      const loadingBox = document.getElementById("loadingBox");
+      const errorBox = document.getElementById("errorBox");
+
+      if (!url) {
+        errorBox.innerText = "Please enter a YouTube URL.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      hideResults();
+
+      button.disabled = true;
+      button.innerText = "Processing...";
+      loadingBox.style.display = "block";
+      startStepAnimation();
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            video_url: url
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Audit request failed.");
+        }
+
+        // Status
+        document.getElementById("statusSection").style.display = "block";
+
+        const badge = document.getElementById("statusBadge");
+        badge.innerHTML = data.status || "UNKNOWN";
+
+        if (data.status === "PASS") {
+          badge.className = "badge pass";
+        } else if (data.status === "FAIL") {
+          badge.className = "badge fail";
+        } else {
+          badge.className = "badge unknown";
+        }
+
+        document.getElementById("sessionInfo").innerText =
+          "Session: " + (data.session_id || "N/A") + " | Video: " + (data.video_id || "N/A");
+
+        // Summary
+        document.getElementById("summarySection").style.display = "block";
+        document.getElementById("transcriptLength").innerText =
+          "Transcript Length: " + (data.processing_summary?.transcript_length ?? 0);
+
+        document.getElementById("segments").innerText =
+          "Transcript Segments: " + (data.processing_summary?.transcript_segments ?? 0);
+
+        document.getElementById("ocr").innerText =
+          "OCR Segments: " + (data.processing_summary?.ocr_segments ?? 0);
+
+        document.getElementById("docs").innerText =
+          "Documents Retrieved: " + (data.processing_summary?.documents_retrieved ?? 0);
+
+        // Report
+        document.getElementById("reportSection").style.display = "block";
+        document.getElementById("report").innerText = data.final_report || "No report available.";
+
+        // Transcript
+        document.getElementById("transcriptSection").style.display = "block";
+        document.getElementById("transcript").innerText =
+          data.transcript_preview || "No transcript preview available.";
+
+        // Issues
+        const issuesEl = document.getElementById("issues");
+        issuesEl.innerHTML = "";
+
+        if (data.compliance_results && data.compliance_results.length > 0) {
+          document.getElementById("issuesSection").style.display = "block";
+
+          data.compliance_results.forEach(issue => {
+            const li = document.createElement("li");
+            li.innerText =
+              (issue.category || "Unknown") + " | " +
+              (issue.severity || "Unknown") + " | " +
+              (issue.description || "No description");
+            issuesEl.appendChild(li);
+          });
+        }
+
+        // Timeline
+        const timelineEl = document.getElementById("timeline");
+        timelineEl.innerHTML = "";
+
+        if (data.violation_timeline && data.violation_timeline.length > 0) {
+          document.getElementById("timelineSection").style.display = "block";
+
+          data.violation_timeline.forEach(item => {
+            const li = document.createElement("li");
+            li.className = "timeline-item";
+
+            const top = document.createElement("div");
+            top.className = "timeline-top";
+
+            const time = document.createElement("div");
+            time.className = "timeline-time";
+            time.innerText = item.timestamp || "00:00";
+
+            const label = document.createElement("div");
+            label.className = "timeline-label";
+            label.innerText = item.label || "Potential Issue";
+
+            const sev = document.createElement("div");
+            sev.className = "timeline-severity " + createTimelineSeverityClass(item.severity);
+            sev.innerText = item.severity || "Low";
+
+            top.appendChild(time);
+            top.appendChild(label);
+            top.appendChild(sev);
+
+            const excerpt = document.createElement("div");
+            excerpt.className = "timeline-excerpt";
+            excerpt.innerText = item.excerpt || "No excerpt available.";
+
+            li.appendChild(top);
+            li.appendChild(excerpt);
+            timelineEl.appendChild(li);
+          });
+        }
+
+        // Sources
+        const sourcesEl = document.getElementById("sources");
+        sourcesEl.innerHTML = "";
+
+        if (data.retrieved_sources && data.retrieved_sources.length > 0) {
+          document.getElementById("sourcesSection").style.display = "block";
+
+          data.retrieved_sources.forEach(src => {
+            const li = document.createElement("li");
+            li.innerText = src;
+            sourcesEl.appendChild(li);
+          });
+        }
+
+      } catch (err) {
+        errorBox.innerText = "Audit failed:\n" + err.message;
+        errorBox.style.display = "block";
+      } finally {
+        stopStepAnimation();
+        loadingBox.style.display = "none";
+        button.disabled = false;
+        button.innerText = "Audit Video";
+      }
+    }
+  </script>
+</body>
+</html>
